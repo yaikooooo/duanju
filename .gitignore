@@ -1,0 +1,11 @@
+*
+!/.gitignore
+!/AGENTS.md
+!/.agents/
+!/.agents/skills/
+!/.agents/skills/film-shot-continuity/
+!/.agents/skills/film-shot-continuity/agents/
+!/.agents/skills/film-shot-continuity/references/
+!/.agents/skills/film-shot-continuity/SKILL.md
+!/.agents/skills/film-shot-continuity/agents/openai.yaml
+!/.agents/skills/film-shot-continuity/references/原片拆镜与跨节点生成规范.md
