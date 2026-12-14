@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 import wave
+from urllib.parse import quote
 
 from series_copy import CopyBook, unique
 
@@ -97,6 +98,86 @@ def check(path):
     return data
 
 
+def project_index(workspace):
+    """Write an offline directory from project files. Never import production data into the skill."""
+    workspace = Path(workspace).resolve()
+    dest = workspace / '项目目录.html'
+    marker = '<!-- film-shot-continuity:projects -->'
+    if dest.exists() and marker not in dest.read_text('utf-8-sig')[:160]:
+        raise ValueError(f'{dest} 已有其他内容，请保留自定义目录')
+    def url(p):
+        return quote(p.relative_to(workspace).as_posix(), safe='/') + ('/' if p.is_dir() else '')
+
+    def anchor(p, label):
+        return f'<a href="{url(p)}">{escape(label)}</a>'
+
+    groups = {'短剧': [], '场景项目': []}
+    for project in sorted(workspace.iterdir()):
+        if project.name.startswith('.') or not project.is_dir() or project.is_symlink():
+            continue
+        book, library = project / '全剧文案.json', project / '资产库'
+        actions, pictures, keywords = [], [], ''
+        if book.is_file():
+            group = '短剧'
+            copy = read(book)
+            names = copy['条目']['T']
+            title = names['定名']
+            keywords = f'{copy["作品ID"]} {names["原名"]}'
+            final = project / '交付'
+            movies = sorted(final.glob('*.mp4'))
+            episodes = [p for p in movies if '连播' not in p.name]
+            combined = [p for p in movies if '连播' in p.name]
+            checks = sorted((project / '制作').glob('*/逐镜检查.html'))
+            description = ' · '.join(p.parent.name for p in checks) or copy['作品ID']
+            if final.is_dir():
+                actions.append(anchor(final, '交付文件'))
+            for movie in combined + episodes:
+                actions.append(anchor(movie, movie.stem.removeprefix(title).lstrip('· -')))
+            if (library / '资产库.html').is_file():
+                actions.append(anchor(library / '资产库.html', '资产库'))
+                data = read(library / '资产索引.json')
+                pictures = [library / v['文件'] for v in data['资产'].values() if v['类型'] == '状态']
+            actions.append(anchor(book, '全剧文案'))
+            actions.extend(anchor(p, p.parent.name + '检查') for p in checks)
+        else:
+            group, title = '场景项目', project.name
+            scenes = []
+            standalone = (project / 'index.html').is_file()
+            if standalone and '-' in project.name:
+                title = project.name.rsplit('-', 1)[0]
+            for scene in ([project] if standalone else sorted(project.iterdir())):
+                if not scene.is_dir() or scene.name.startswith('.'):
+                    continue
+                choices = [scene / 'index.html', scene / '逐镜对照.html', scene / '逐镜检查.html',
+                           *sorted(scene.glob('*/整场逐镜检查.html'))]
+                entry = next((p for p in choices if p.is_file()), None)
+                if not entry:
+                    continue
+                scene_name = scene.name.removeprefix(title + '-') if standalone else scene.name
+                scenes.append(scene_name)
+                actions.append(anchor(entry, scene_name))
+                for pattern in ('*/整场视频对比.html', '*/视频节点.html', '表演定稿成片/index.html',
+                                '*镜对齐核查.html', '静态参考图.html', '*生成合辑.mp4'):
+                    for p in sorted(scene.glob(pattern)):
+                        label = p.parent.name if p.stem == 'index' else p.stem.removeprefix(title + '-')
+                        actions.append(anchor(p, label))
+                for pattern in ('参考图/*', '静态参考图/*', '*/*场景*.png'):
+                    pictures.extend(sorted(scene.glob(pattern)))
+            if not scenes:
+                continue
+            description = ' · '.join(scenes)
+        cover = next((p for p in pictures if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png') and p.is_file()), None)
+        image = f'<img src="{url(cover)}" alt="" loading="lazy">' if cover else ''
+        groups[group].append(f'<article data-search="{escape(keywords)}">{image}<div><header><h3>{escape(title)}</h3>'
+                             f'{anchor(project,"打开目录 ↗")}</header><p>{escape(description)}</p>'
+                             f'<nav>{"".join(actions)}</nav></div></article>')
+    sections = ''.join(f'<section><h2>{label}<span>{len(rows):02}</span></h2><div class="grid">{"".join(rows)}</div></section>'
+                       for label, rows in groups.items() if rows)
+    archive = ' '.join(anchor(p, p.stem) for p in sorted(workspace.glob('*.zip')))
+    page = (Path(__file__).resolve().parents[1] / 'assets' / 'projects.html').read_text('utf-8')
+    dest.write_text(page.replace('@@SECTIONS@@', sections).replace('@@ARCHIVES@@', archive), encoding='utf-8')
+
+
 def publish(path, data):
     path = path.resolve()
     template = (Path(__file__).resolve().parents[1] / 'assets' / 'library.html').read_text('utf-8')
@@ -129,10 +210,15 @@ b{font:700 26px/1.6 SimSun,serif}span{display:block;color:#4b6862}input{border:1
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check','publish'])
-    parser.add_argument('manifest',type=Path)
+    parser.add_argument('action', choices=['check','publish','index'])
+    parser.add_argument('manifest',type=Path,help='check / publish 指定资产索引.json，index 指定工作区目录')
     args = parser.parse_args()
     path = args.manifest.resolve()
+    if args.action == 'index':
+        require(path.is_dir(), '请指定工作区目录')
+        project_index(path)
+        print(path / '项目目录.html')
+        sys.exit(0)
     require(path.name == '资产索引.json', '请指定该作品的资产索引.json')
     data = check(path)
     if args.action == 'publish':
