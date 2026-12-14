@@ -1,0 +1,140 @@
+"""Validate the current drama's reusable assets and publish its offline catalogue."""
+import argparse
+import hashlib
+from html import escape
+import json
+from pathlib import Path
+import sys
+import wave
+
+from series_copy import CopyBook, unique
+
+
+def require(test, note):
+    if not test:
+        raise ValueError(note)
+
+
+def read(path):
+    return json.loads(path.read_text('utf-8-sig'), object_pairs_hook=unique)
+
+
+def sha(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def check(path):
+    folder = path.resolve().parent
+    data = read(path)
+    copy_path = (folder / data['文案表']).resolve()
+    if folder.name == '资产库':
+        require(copy_path == folder.parent / '全剧文案.json', '资产库应引用同一项目下的全剧文案.json')
+    else:
+        require(folder.name == data['作品ID'], '旧版库目录与作品 ID 不一致')
+    book = CopyBook.load(copy_path)
+    require(data['作品ID'] == book.data['作品ID'], '文案和资产作品 ID 不一致')
+    require(data['文案版本'] == book.data['版本'] and data['剧名'] == book.names['T'], '需同步文案版本与本剧名')
+    require(data['原剧名'] == book.data['条目']['T']['原名'], '原片归属不一致')
+    for key in ['文案页', '原片依据']:
+        if data.get(key):
+            require((folder / data[key]).is_file(), f'{key} 路径失效')
+    actors, items = data['角色'], data['资产']
+    seen = {}
+    for aid, item in items.items():
+        kind, rel = item['类型'], Path(item['文件'])
+        actual = (folder / rel).resolve()
+        require(not rel.is_absolute() and actual.is_relative_to(folder) and actual.is_file(), f'{aid} 库内文件不存在')
+        digest = sha(actual)
+        require(item['版本'] and item['SHA256'] == digest, f'{aid} 文件内容与版本不符')
+        require(digest not in seen, f'{aid} 与 {seen.get(digest)} 内容相同，应共用一个 ID')
+        seen[digest] = aid
+        for alias in item.get('同版入口', []):
+            shared = (folder / alias).resolve()
+            require(shared.is_relative_to(folder) and shared.is_file() and sha(shared) == digest, f'{aid} 跨集文件失配')
+        require(set(item['角色']) <= actors.keys() and set(item.get('关联', [])) <= items.keys(), f'{aid} 关联缺失')
+        require(all(int(e) in item['集'] for e in item.get('镜号', {})), f'{aid} 镜号不属于本集')
+        if kind in ('人物', '声线'):
+            require(len(item['角色']) == 1, f'{aid} 必须归属一个角色')
+            actor = actors[item['角色'][0]]
+            require(aid in actor['造型' if kind == '人物' else '声线'], f'{aid} 角色缺少反向引用')
+        if kind == '声线':
+            t0, t1 = item['原片秒']
+            require(len(item['集']) == 1 and 0 <= t0 < t1 and item['来源'], f'{aid} 缺少取声出处')
+            require(item['用途'] in ('主参考', '听辨参考', '情绪参考'), f'{aid} 声线用途不明')
+            with wave.open(str(actual), 'rb') as f:
+                duration = f.getnframes() / f.getframerate()
+                require(f.getnchannels() == 1 and abs(duration-item['时长秒']) < .01 and duration > 0, f'{aid} 声道或时长错误')
+    for cid, actor in actors.items():
+        entry = book.data['条目'].get(cid)
+        if entry:
+            require(actor['姓名'] == entry['定名'], f'{cid} 角色定名不符')
+        for field, kind in [('造型', '人物'), ('声线', '声线')]:
+            for aid in actor[field]:
+                require(items[aid]['角色'] == [cid] and items[aid]['类型'] == kind, f'{cid} 关联到错误的{kind}')
+        for v in actor['声线']:
+            if items[v]['用途'] == '主参考':
+                require(actor.get('主声线') or actor.get('分阶段'), f'{cid} 未指定主声线')
+        main = actor['主声线']
+        if main:
+            require(main in actor['声线'] and items[main]['用途'] == '主参考', f'{cid} 主声线归属或用途错误')
+    for nid, node in data['节点'].items():
+        require(node['集'] in data['集数'], f'{nid} 不在制作范围')
+        require(len(set(node['参考图'])) == len(node['参考图']), f'{nid} 重复绑定参考图')
+        for aid in node['参考图']:
+            require(items[aid]['类型'] in ('人物','场景','道具','状态') and node['集'] in items[aid]['集'], f'{nid} 图片引用错误 {aid}')
+        speaking = node['发声镜号']
+        require(speaking.keys() == node['建议主声线'].keys() and speaking.keys() <= actors.keys(), f'{nid} 发声角色不符')
+        start, end = node['镜号范围']
+        for cid, nums in speaking.items():
+            require(nums and all(start <= s <= end for s in nums), f'{nid} 发声镜号越界')
+            proposed = node['建议主声线'][cid]
+            if proposed:
+                require(proposed in actors[cid]['声线'] and items[proposed]['用途']=='主参考', f'{nid} 主参考错配')
+        for aid in node['实际声线绑定']:
+            sample = items[aid]
+            require(sample['类型'] == '声线' and sample['角色'][0] in speaking and sample['用途'] != '听辨参考', f'{nid} 错误的声音绑定 {aid}')
+    return data
+
+
+def publish(path, data):
+    path = path.resolve()
+    template = (Path(__file__).resolve().parents[1] / 'assets' / 'library.html').read_text('utf-8')
+    payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+    grouped = path.parent.name == '资产库'
+    home = '../../项目目录.html' if grouped else '../目录.html'
+    page = template.replace('@@TITLE@@',escape(data['剧名'])).replace('@@HOME@@',home).replace('@@DATA@@',payload)
+    path.with_name('资产库.html').write_text(page,encoding='utf-8')
+    if grouped:
+        project_index(path.parents[2])
+        return
+    directory = path.parent.parent
+    links = []
+    for file in sorted(directory.glob('*/资产索引.json')):
+        if file.parent != path.parent and not file.with_name('资产库.html').exists():
+            continue
+        series = data if file.parent == path.parent else read(file)
+        sid = escape(file.parent.name)
+        links.append(f'<a href="{sid}/资产库.html"><b>{escape(series["剧名"])}</b><span>原作《{escape(series["原剧名"])}》　·　{sid}</span>'
+                     f'<span>{len(series["角色"])} 个角色　/　{len(series["资产"])} 份资产</span></a>')
+    index = """<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>剧集资产库</title><style>body{font:16px/1.65 "Microsoft YaHei",sans-serif;max-width:740px;margin:8vh auto;background:#f5f4ef;color:#16383a;padding:16px}
+a{display:block;background:white;border:1px solid #d5dcd6;padding:24px;border-radius:14px;text-decoration:none;color:inherit;margin:12px 0}a:hover{border-color:#32685d}
+b{font:700 26px/1.6 SimSun,serif}span{display:block;color:#4b6862}input{border:1px solid #d5dcd6;border-radius:8px;width:100%;box-sizing:border-box;padding:12px;font:inherit}
+[hidden]{display:none}</style><h1>剧集资产库</h1><input type="search" placeholder="检索剧名、原名或作品编号" aria-label="检索剧集"
+ oninput="for(const a of document.links)a.hidden=!a.textContent.toLowerCase().includes(this.value.trim().toLowerCase())">"""
+    (directory / '目录.html').write_text(index + ''.join(links)+'</html>',encoding='utf-8')
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['check','publish'])
+    parser.add_argument('manifest',type=Path)
+    args = parser.parse_args()
+    path = args.manifest.resolve()
+    require(path.name == '资产索引.json', '请指定该作品的资产索引.json')
+    data = check(path)
+    if args.action == 'publish':
+        publish(path,data)
+    print(f"《{data['剧名']}》 · {len(data['角色'])} 个角色 · {len(data['资产'])} 份资产 · {len(data['节点'])} 个节点 · {args.action} OK")

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@ · 剧集资产库</title>
+<style>
+:root{--ink:#1b3534;--muted:#56706b;--acc:#10604f;--paper:#f4f4ee;--red:#924523;--edge:#dbe1d9;--serif:'Songti SC','Noto Serif SC',SimSun,serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.65 'Microsoft YaHei UI','PingFang SC',sans-serif}a{color:var(--acc);text-underline-offset:4px}button,input,select{font:inherit;color:inherit}h1,h2,h3,p{margin:0}button,select{cursor:pointer}button{background:none;border:none;padding:0}button:focus-visible,a:focus-visible,input:focus,select:focus{outline:3px solid #42a789;outline-offset:3px}
+main,footer{width:min(1380px,94%);margin:auto}header{background:#143c3a;color:white}.inside{width:min(1380px,94%);margin:auto;position:relative;overflow:hidden;padding:25px 0 30px}.topline{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.topline a,.topline span{font-size:13px;text-decoration:none;color:#d2e2db}.topline a:hover{text-decoration:underline}.topline span{color:#e0c699;letter-spacing:.07em}.topline,h1,header p{position:relative;z-index:1}h1{font:700 clamp(38px,4.1vw,65px)/1.28 var(--serif);letter-spacing:.045em;margin:22px 0 9px}header p{color:#dbebe5;max-width:65%;font-size:14px}#stills{position:absolute;right:0;top:0;width:36%;height:100%;display:flex;mask-image:linear-gradient(90deg,transparent,#000 22%);opacity:.87}#stills img{width:33.33%;object-fit:cover;object-position:center 32%;border-left:3px solid #143c3a}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.bar>*{min-width:0}.guide{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:19px 0;color:var(--muted);font-size:14px}.guide a{white-space:nowrap}.toolbar{border:1px solid var(--edge);padding:16px 18px 0;border-radius:15px;background:#fffefa}input,select{height:42px;padding:7px 10px;font-size:14px;border:1px solid #c9d4cc;background:white;border-radius:7px}input{flex:1 1 275px}#node{max-width:290px}.reset{padding:7px;color:var(--acc);font-size:14px}#tabs{display:flex;gap:20px;overflow-x:auto;margin-top:12px}#tabs button{flex-shrink:0;padding:9px 1px 11px;color:var(--muted);border-bottom:3px solid transparent}#tabs [aria-pressed=true]{color:var(--acc);font-weight:700;border-color:var(--acc)}#tabs small{margin-left:6px;font:12px Consolas,monospace}#notes{padding:14px 18px;background:#e2ebe3;border-radius:12px;margin-top:13px;color:#284c3e;line-height:1.85}#notes span{display:inline-block;margin-right:12px;font-size:14px}#notes a{margin-right:12px}.resultline{display:flex;gap:22px;align-items:baseline;justify-content:space-between;margin:23px 0 15px}h2{font:700 25px/1.5 var(--serif)}#summary{font-size:13px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(325px,100%),1fr));gap:18px;align-items:start}
+article{background:#fffefa;border-radius:14px;overflow:hidden;border:1px solid var(--edge);box-shadow:0 4px 12px #173a3405}article:target{outline:3px solid var(--acc)}.pic{background:#e9ede6;display:block;width:100%;height:260px;position:relative;overflow:hidden;cursor:zoom-in}.pic img{width:100%;height:100%;display:block;object-fit:contain;transition:transform .22s}.pic:hover img{transform:scale(1.04)}.portrait{height:auto;aspect-ratio:3/2}.portrait img{object-fit:contain}.view{background:#173635df;border-radius:6px;padding:2px 9px;font-size:12px;color:#fff;position:absolute;right:10px;bottom:10px}.body{padding:16px 18px}.cap{display:flex;gap:7px;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}code{font:13px/1.5 Consolas,monospace;letter-spacing:.04em;color:#3e665b;overflow-wrap:anywhere}.pill{background:#e3efe5;color:#205941;border-radius:5px;font-size:12px;padding:2px 9px;white-space:nowrap}.warn{color:var(--red);background:#f9e9da}.note{color:#4b5e86;background:#e8ecf6}h3{font-size:18px;margin:7px 0 3px;line-height:1.5}article p{font-size:14px;margin-top:7px;overflow-wrap:anywhere}.fine,.credit{font-size:13px;color:var(--muted);margin-top:6px}.credit{font-size:12px}.attention{color:var(--red);font-size:13px}.lite{color:#415e56}.listen{border-radius:9px;background:#edf2ed;padding:10px 12px;margin-top:12px}.listen .cap{font-size:13px;color:#1f4d3b}.listen p{font-size:13px}audio{display:block;width:100%;height:39px;margin:8px 0 0}details{border-top:1px solid #e4eae2;margin-top:12px;padding-top:10px;font-size:13px}summary{cursor:pointer;color:var(--muted)}.links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:13px}.links button,.links a{color:var(--acc);text-decoration:none;font-weight:600}.links button:hover,.links a:hover{text-decoration:underline}.quote{font:600 17px/1.65 var(--serif);margin:12px 0 6px}.scopes{line-height:1.85;font-size:13px;color:var(--muted);padding-top:8px}footer{margin:30px auto;padding:24px 0;border-top:1px solid var(--edge);font-size:13px;color:var(--muted)}footer a{margin-right:20px}.empty{grid-column:1/-1;color:var(--muted);text-align:center;padding:70px 0}
+dialog{background:#122321;color:white;padding:12px;max-width:96vw;max-height:94vh;border:0;border-radius:14px}dialog::backdrop{background:#051c1bdf}dialog img{display:block;max-width:90vw;max-height:80vh;object-fit:contain;margin:auto}dialog .bar{margin:10px 6px 0;justify-content:space-between}dialog a{color:#bce4db}dialog button{color:#fff;padding:5px 10px;border:1px solid #718581;border-radius:6px}
+@media(max-width:860px){.bar select{flex:1 1 135px}.bar input{flex-basis:100%}#node{max-width:none}.grid{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}.topline{max-width:65%}.guide,.resultline{flex-direction:column;align-items:flex-start;gap:6px}.pic{height:242px}.portrait{height:auto}.toolbar{padding:13px 12px 0}}@media(max-width:560px){#stills{width:38%}#stills img{display:none}#stills img:first-child{display:block;width:100%}.topline{gap:6px 12px}.topline a,.topline span{font-size:12px}header p{font-size:12px}.inside{padding:14px 0 18px}h1{font-size:32px;margin-top:15px}#tabs{gap:16px}#summary{font-size:12px}}
+</style></head>
+<body><header id="top"><div class="inside"><div id="stills" aria-hidden="true"></div><div id="crumb" class="topline"></div><h1>@@TITLE@@</h1><p id="studio"></p></div></header>
+<main><div class="guide"><span id="guidetext"></span><a href="资产索引.json">查看资产索引 ↗</a></div>
+<section class="toolbar" aria-label="查找资产"><div class="bar">
+<input id="query" type="search" placeholder="输入姓名、别称、编号、镜号或关键词" aria-label="搜索资产">
+<select id="actor" aria-label="按角色筛选"></select><select id="episode" aria-label="按集筛选"></select><select id="node" aria-label="按生成节点筛选"></select>
+<button type="button" class="reset" id="reset">清除筛选</button></div><div id="tabs"></div></section>
+<div id="notes" hidden></div><div class="resultline"><h2 id="heading"></h2><span id="summary" role="status"></span></div>
+<div id="cards" class="grid"></div></main><footer><a href="#top">回到顶部 ↑</a><span id="foot"></span></footer>
+<dialog id="zoom"><img alt="资产大图" id="big"><div class="bar"><span id="caption"></span><a id="full" target="_blank" rel="noopener">原尺寸查看</a><button id="close">关闭</button></div></dialog>
+<script type="application/json" id="records">@@DATA@@</script>
+<script>
+const D=JSON.parse(document.getElementById('records').textContent), A=D.资产, C=D.角色, N=D.节点;
+const $=x=>document.getElementById(x), list=Object.entries(A), players=Object.entries(C);
+const h=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const file=s=>h(s.split('/').map(encodeURIComponent).join('/')), pad=(n,l=2)=>String(n).padStart(l,'0');
+const link=(s,t)=>s?'<a href="'+file(s)+'" target="_blank" rel="noopener">'+h(t)+'</a>':'';
+const time=t=>pad(Math.floor(t/60))+':'+(t%60).toFixed(3).padStart(6,'0');
+function range(ns){let a=[...new Set(ns)].sort((a,b)=>a-b), out=[];for(let i=0;i<a.length;i++){let z=a[i];while(a[i+1]===a[i]+1)i++;out.push(z===a[i]?pad(z):pad(z)+'–'+pad(a[i]))}return out.join('、')}
+function opt(s,v){return '<option value="'+h(v)+'">'+h(s)+'</option>'}
+const kinds=['全部','人物','声线','场景','道具','状态','配乐','音效','需换字'].filter(k=>k==='全部'||list.some(([,v])=>v.类型===k||v.用途===k));
+let kind=kinds.includes('人物')?'人物':'全部';
+const related=(v,cid)=>v.角色.includes(cid);
+const subset=(v,k)=>k==='全部'||v.类型===k||v.用途===k;
+const seconds=t=>Number(t).toFixed(2)+' 秒';
+const ntype=k=>list.filter(([,v])=>v.类型===k).length;
+const stageIds=Object.keys(N);
+const pictures=list.filter(([,v])=>v.类型==='状态').map(([id])=>id);
+let gallery=[...new Set([pictures[0],pictures[Math.floor(pictures.length/2)],pictures.at(-1)])].filter(Boolean);
+$('stills').innerHTML=gallery.map(i=>'<img src="'+file(A[i].文件)+'" alt="">').join('');
+$('crumb').innerHTML='<a href="@@HOME@@">项目目录</a><span>'+h(D.作品ID)+'　/　V'+pad(D.资产版本)+'</span>'+link(D.文案页,'制作文案')+link(D.文案表,'文案表')+link(D.原片依据,'原片检查页');
+$('studio').textContent='原作《'+D.原剧名+'》　·　'+players.length+' 个角色　/　'+ntype('人物')+' 套造型　/　'+ntype('声线')+' 段声线　/　'+list.length+' 份资产';
+$('guidetext').textContent=D.说明||'按角色、集数或节点查找定稿。';
+$('foot').textContent=D.采样说明||'按作品编号维护全剧定稿。';
+$('actor').innerHTML=opt('所有角色','')+players.map(([k,p])=>opt(k+'　'+p.姓名,k)).join('');
+let epvalues=[...new Set([...D.集数,...list.flatMap(([,v])=>v.集)])].sort((a,b)=>a-b);
+$('episode').innerHTML=opt('所有集数','')+epvalues.map(e=>opt('第 '+e+' 集'+(D.集数.includes(e)?'':' · 仅采样'),e)).join('');
+function options(){let e=+$('episode').value;$('node').innerHTML=opt('所有节点','')+stageIds.filter(i=>!e||N[i].集===e).map(i=>opt(i+' '+N[i].标题,i)).join('')}
+options();
+const alltext=Object.fromEntries(list.map(([i,v])=>[i,[i,v.名称,v.用途,v.注意,v.说明,v.来源,v.原声摘录,...v.关联,...v.角色.flatMap(c=>[c,C[c].原称,C[c].姓名,...(C[c].别称||[])]),...Object.entries(v.镜号||{}).flatMap(([e,ns])=>ns.map(m=>'E'+pad(e,3)+'-S'+pad(m,3)+' 第'+e+'集镜'+pad(m)+' 镜'+m)),...v.集.map(e=>'第'+e+'集'),...(v.历史绑定||[]),...(v.适用段||[])].join(' ').toLowerCase()]));
+function pick(key,v){
+ let e=+$('episode').value,cid=$('actor').value,nid=$('node').value,n=N[nid],t=$('query').value.trim().toLowerCase();
+ if(cid&&!related(v,cid))return false;
+ if(n){let include=n.参考图.includes(key)||(v.适用段||[]).includes(nid)||(v.类型==='声线'&&v.角色.some(c=>c in n.发声镜号));if(!include)return false}
+ else if(e&&!v.集.includes(e)&&!(v.类型==='声线'&&D.集数.includes(e)&&stageIds.some(i=>N[i].集===e&&v.角色[0] in N[i].发声镜号)))return false;
+ return !t||t.split(/\s+/).every(part=>alltext[key].includes(part))
+}
+function tag(s){let cls=['听辨参考','需换字','短句待补'].includes(s)?'warn':s==='情绪参考'?'note':'';return '<span class="pill '+cls+'">'+h(s)+'</span>'}
+function listen(id){const a=A[id];return '<audio controls preload="none" aria-label="'+h(a.名称)+'" src="'+file(a.文件)+'"></audio>'}
+function player(cid){
+ let c=C[cid],id=c.主声线||(c.声线||[])[0],v=A[id];
+ if(!v)return '<div class="listen fine">'+h(c.声音状态||'暂无独立声音')+'</div>';
+ return '<div class="listen"><div class="cap">'+tag(v.用途)+'<code>'+h(id)+'</code> '+seconds(v.时长秒)+'</div>'+listen(id)+'<p>'+h(v.说明)+'</p></div>'
+}
+
+function card([id,v]){
+ let sound=v.类型==='声线',audio=sound||v.类型==='配乐'||v.类型==='音效',role=v.类型==='人物',cid=v.角色[0];
+ let cover=audio?'':'<button type="button" data-zoom="'+h(id)+'" class="pic '+(role?'portrait':'')+'" aria-label="放大'+h(v.名称)+'"><img loading="lazy" src="'+file(v.文件)+'" alt="'+h(v.名称)+'"><span class="view">放大 ↗</span></button>';
+ let cap='<div class="cap"><code>'+h(id)+'　'+h(v.类型)+'</code>'+tag(v.用途)+'</div><h3>'+h(v.名称)+'</h3>';
+ let meta=(v.集||[]).map(e=>'第 '+e+' 集').join(' / ')+(audio?'　·　'+seconds(v.时长秒):'');
+ if(sound)meta+='　·　'+v.原片秒.map(time).join('–');
+ let quote=sound?'<div class="quote">“'+h(v.原声摘录)+'”</div>':'';
+ let describe='<p class="lite">'+h(v.说明)+'</p>';
+ let note=v.注意?'<p class="'+(['需换字','听辨参考'].includes(v.用途)?'attention':'fine')+'">'+h(v.注意)+'</p>':'';
+ let more=role?player(cid):'';
+ let who=v.角色.map(k=>C[k].姓名).join('、');
+ let sc=Object.entries(v.镜号||{}).map(([e,ns])=>'第 '+e+' 集 · 镜 '+range(ns)).join('<br>');
+ let detail=(who&& !role&&!sound?'<div>'+h(who)+'</div>':'')+sc;
+ if(v.关联.length)detail+='<div>关联　'+h(v.关联.join(' · '))+'</div>';
+ if(v.基频中位Hz)detail+='<div>本句基频中位数 '+v.基频中位Hz+' Hz　/　10%–90% 为 '+v.基频10至90分位Hz.join('–')+' Hz</div>';
+ if(sound)detail+='<div>'+h(v.格式)+'<br>'+h(v.处理)+'</div>';
+ if(v.历史绑定?.length)detail+='<div>历史引用　'+h(v.历史绑定.join('、'))+'</div>';
+ if(v.历史素材号)detail+='<div>历史素材号　'+h(v.历史素材号)+'</div>';
+ if(v.来源)detail+='<div>来源　'+h(v.来源.split('/').pop())+'</div>';
+ let ctl='<div class="links">'+link(v.文件,audio?'打开音频 ↗':'查看原图 ↗')+(role&&C[cid].声线.length?'<button data-voice="'+h(cid)+'">全部声线 ('+C[cid].声线.length+')</button>':'')+(cid&&(role||sound)?'<button data-related="'+h(cid)+'">关联资产</button>':'')+'</div>';
+ return '<article id="asset-'+h(id)+'">'+cover+'<div class="body">'+cap+'<div class="fine">'+h(meta)+'</div>'+quote+(audio?listen(id):'')+(role?more:describe)+note+'<details><summary>'+(role?'造型说明、镜号及来源':'镜号、关联及来源')+'</summary>'+(role?describe:'')+'<div class="scopes">'+detail+'</div></details>'+ctl+'</div></article>'
+}
+function notes(){
+ let n=N[$('node').value],c=C[$('actor').value],el=$('notes'),s=[];
+ if(n){
+  s.push('<b>'+h(n.标题)+'　·　镜 '+n.镜号范围.map(x=>pad(x)).join('–')+'</b>　'+h(n.状态));
+  let rc=Object.entries(n.建议主声线).map(([k,v])=>'<span>'+h(C[k].姓名)+'　'+h(v||'缺主参考')+'</span>');
+  s.push('建议主声线　'+(rc.join('')||h(n.声音记录||'无对白')));
+  s.push('实际绑定　'+n.参考图.length+' 张图　/　'+n.实际声线绑定.length+' 段声线'+(n.实际声线绑定.length?'　'+h(n.实际声线绑定.join('、')):''));
+ }else if(c)s.push('<b>'+h(c.姓名)+'</b>　'+h(c.造型.join('、'))+'　·　'+h(c.主声线||c.声音状态)+'　·　共 '+c.声线.length+' 段声音');
+ if(kind==='声线')s.push('集数同时匹配取声来源和出场中的说话角色。标为听辨的录音仅供辨认，不用于生成。');
+ if(kind==='状态')s.push('跨集状态按同一编号归档，按集查看时两边都能找到。');
+ if(kind==='需换字')s.push('这些是历史实图。保留构图、姿态和空间，处理旧版画面字后再绑定。');
+ el.innerHTML=s.join('<br>');el.hidden=!s.length
+}
+function refresh(){
+ let found=list.filter(([id,v])=>pick(id,v));
+ let tabs=kinds.map(k=>'<button type="button" data-tab="'+k+'" aria-pressed="'+(kind===k)+'">'+(k==='状态'?'分集状态':k)+'<small>'+found.filter(([,v])=>subset(v,k)).length+'</small></button>').join('');
+ $('tabs').innerHTML=tabs;
+ let display=found.filter(([,v])=>subset(v,kind));
+ display.sort(([i,a],[j,b])=>['人物','声线','状态','场景','道具','配乐','音效'].indexOf(a.类型)-['人物','声线','状态','场景','道具','配乐','音效'].indexOf(b.类型)||i.localeCompare(j));
+ $('heading').textContent=({全部:'全部资产',人物:'人物造型与声线',状态:'分集状态图',声线:'角色原声',需换字:'新版需换字'})[kind]||kind;
+ $('summary').textContent='显示 '+display.length+' / '+list.length+' 份　·　'+(kind==='人物'?'同一人物的不同造型共用声线':'资产版本 '+D.资产版本+'　·　文案版本 '+D.文案版本);
+ $('cards').innerHTML=display.map(card).join('')||'<div class="empty">当前分类没有匹配的资产。可切换分类或清除筛选。</div>';
+ notes()
+}
+function clearAll(){for(let i of ['query','actor','episode'])$(i).value='';options();kind='全部'}
+$('query').oninput=()=>{if($('query').value.trim())kind='全部';refresh()};
+$('episode').onchange=()=>{options();refresh()};
+$('node').onchange=()=>{kind='全部';refresh()};
+$('actor').onchange=refresh;
+$('reset').onclick=()=>{clearAll();kind=kinds.includes('人物')?'人物':'全部';refresh()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){kind=b.dataset.tab;refresh()}};
+$('cards').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.zoom){let v=A[b.dataset.zoom];$('big').src=file(v.文件);$('caption').textContent=v.名称;$('full').href=file(v.文件);$('zoom').showModal();return}
+ const id=b.dataset.voice||b.dataset.related;
+ if(id){clearAll();$('actor').value=id;kind=b.dataset.voice?'声线':'全部';refresh();document.querySelector('.toolbar').scrollIntoView()}
+};
+document.addEventListener('play',e=>{if(e.target.tagName==='AUDIO')document.querySelectorAll('audio').forEach(a=>{if(a!==e.target)a.pause()})},true);
+$('close').onclick=()=>$('zoom').close();
+$('zoom').onclick=e=>{if(e.target===$('zoom'))$('zoom').close()};
+const loc=new URLSearchParams(location.search);
+if(kinds.includes(loc.get('type')))kind=loc.get('type');
+if(C[loc.get('actor')])$('actor').value=loc.get('actor');
+if(N[loc.get('node')]){$('node').value=loc.get('node');kind='全部'}
+refresh();
+</script></body></html>

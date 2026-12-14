@@ -33,7 +33,7 @@ class CopyBook:
     def load(cls, path):
         path = Path(path)
         data = json.loads(path.read_text("utf-8-sig"), object_pairs_hook=unique)
-        if path.stem != data["作品ID"]:
+        if path.name != "全剧文案.json" and path.stem != data["作品ID"]:
             raise ValueError("文件名与作品 ID 不符")
         return cls(data)
 
