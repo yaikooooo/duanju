@@ -19,11 +19,25 @@ nav{display:flex;flex-wrap:wrap;gap:6px 8px}nav a{font-size:13px;padding:4px 9px
 nav a:first-child{background:#1d514a;color:white}nav a:hover{background:#dbe9e3;color:#133e38}
 footer{margin-top:28px;border-top:1px solid #b7c4bc;padding:16px 0}footer a{display:block;width:fit-content;padding:6px 0}
 [hidden],footer:empty{display:none}#empty{margin-top:26px}
+.mapping{margin:24px 0 16px}.mapping header{margin-bottom:12px}.mapping h2{margin:0}.mapping header a{padding:5px 10px;border:1px solid #bed1ca;border-radius:5px}
+.scroll{background:white;overflow-x:auto;border:1px solid #dce1db;border-radius:7px}
+table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:14px}
+th,td{padding:9px 18px}thead{color:#485e58;background:#e8eee9;font-size:13px}
+tbody tr{border-top:1px solid #e9ede9}tbody tr:hover{background:#f6faf6}td code{color:#647672;font-size:13px}
+td:last-child a{font-size:13px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#b1c7bf}
+small{display:block;color:#677974;font-weight:normal}
 @media(max-width:930px){.grid{grid-template-columns:1fr}body{padding:24px 16px}img{width:21%;max-height:205px}}
 @media(max-width:570px){.top{flex-direction:column;align-items:start}input{width:100%}article>div{padding:13px}h3{font-size:19px}img{width:18%;max-height:unset}header{gap:5px}}
 </style>
 <main>
-<div class="top"><h1>项目目录</h1><input type="search" placeholder="搜索剧名、场景、原名或作品 ID" aria-label="检索项目"></div>
+<div class="top"><h1>项目目录</h1><input type="search" placeholder="搜索现用剧名、原剧名、曾用名或作品 ID" aria-label="检索项目"></div>
+<div class="mapping" id="titles">
+<header><h2 id="mapping-title">剧名映射表</h2><a href="剧名映射表.csv" download>下载 CSV ↓</a></header>
+<div class="scroll"><table aria-labelledby="mapping-title">
+<thead><tr><th>现用剧名</th><th>原剧名</th><th>项目类型</th><th>作品 ID</th><th>原片</th></tr></thead>
+<tbody>@@TITLE_ROWS@@</tbody>
+</table></div>
+</div>
 @@SECTIONS@@
 <p id="empty" hidden>没有找到匹配的项目。</p>
 <footer>@@ARCHIVES@@</footer>
@@ -31,7 +45,8 @@ footer{margin-top:28px;border-top:1px solid #b7c4bc;padding:16px 0}footer a{disp
 <script>
 document.querySelector('input').oninput=function(){
  const q=this.value.trim().toLowerCase()
- for(const a of document.querySelectorAll('article')) a.hidden=!(a.textContent+' '+a.dataset.search).toLowerCase().includes(q)
+ for(const a of document.querySelectorAll('[data-search]')) a.hidden=!a.dataset.search.toLowerCase().includes(q)
+ document.getElementById('titles').hidden=!document.querySelector('tbody tr:not([hidden])')
  for(const s of document.querySelectorAll('section')){
    const n=s.querySelectorAll('article:not([hidden])').length
    s.hidden=!n

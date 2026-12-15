@@ -1,7 +1,9 @@
 """Validate the current drama's reusable assets and publish its offline catalogue."""
 import argparse
+import csv
 import hashlib
 from html import escape
+import io
 import json
 from pathlib import Path
 import sys
@@ -98,6 +100,51 @@ def check(path):
     return data
 
 
+def previous_titles(data, current, original):
+    """Only accept adopted names from the rename log, never abandoned proposals."""
+    history = (entry.get(key) for entry in data.get('改名记录', [])
+               for key in ('原名', '定名'))
+    return '、'.join(dict.fromkeys(n for n in history if n and n not in (current, original)))
+
+
+def title_table(workspace, records):
+    """Use one set of rows for the two views of the local catalogue."""
+    csv_path = workspace / '剧名映射表.csv'
+    header = ('现用剧名', '原剧名', '项目类型', '作品ID', '曾用剧名', '项目目录', '原片位置')
+    if csv_path.exists():
+        with csv_path.open('r', encoding='utf-8-sig', newline='') as previous:
+            require(next(csv.reader(previous), []) == list(header), '已有自定义剧名映射表，请保留原表')
+    buf = io.StringIO(newline='')
+    writer = csv.writer(buf)
+    writer.writerow(header)
+    rows = []
+    for current, original, kind, sid, former, project, sources, search in sorted(
+            records, key=lambda r: (r[2] != '短剧', r[0] == r[1], r[0])):
+        relative = project.relative_to(workspace).as_posix() + '/'
+        source_links, source_paths = [], []
+        for label, path in sources.items():
+            if not path:
+                continue
+            loc = Path(path)
+            if not loc.is_absolute():
+                loc = project / loc
+            local = loc.is_relative_to(workspace)
+            location = loc.relative_to(workspace).as_posix() if local else str(loc)
+            source_paths.append(location)
+            if loc.exists():
+                href = quote(location, safe='/') if local else loc.as_uri()
+                source_links.append(f'<a href="{escape(href)}">{escape(label)}</a>')
+        fields = (current, original, kind, sid, former, relative, ' | '.join(source_paths))
+        writer.writerow("'" + x if x.lstrip().startswith(('=', '+', '-', '@')) else x for x in fields)
+        also = f'<small>曾用名　{escape(former)}</small>' if former else ''
+        rows.append(f'<tr data-search="{escape(search)}"><th scope="row"><a href="{quote(relative)}">'
+                    f'{escape(current)}</a>{also}</th><td>{escape(original or "待核实")}</td>'
+                    f'<td>{escape(kind)}</td><td><code>{escape(sid) or "—"}</code></td>'
+                    f'<td>{"　".join(source_links) or "—"}</td></tr>')
+    csv_path.write_bytes(buf.getvalue().encode('utf-8-sig'))
+    return ''.join(rows)
+
+
 def project_index(workspace):
     """Write an offline directory from project files. Never import production data into the skill."""
     workspace = Path(workspace).resolve()
@@ -112,6 +159,7 @@ def project_index(workspace):
         return f'<a href="{url(p)}">{escape(label)}</a>'
 
     groups = {'短剧': [], '场景项目': []}
+    mappings, ids = [], set()
     for project in sorted(workspace.iterdir()):
         if project.name.startswith('.') or not project.is_dir() or project.is_symlink():
             continue
@@ -121,8 +169,16 @@ def project_index(workspace):
             group = '短剧'
             copy = read(book)
             names = copy['条目']['T']
-            title = names['定名']
-            keywords = f'{copy["作品ID"]} {names["原名"]}'
+            title, original, sid = names['定名'], names['原名'], str(copy['作品ID'])
+            require(title and original and sid and sid not in ids, f'{book} 剧名缺失或作品 ID 重复')
+            ids.add(sid)
+            former = previous_titles(copy, title, original)
+            kind = '短剧'
+            manifest = library / '资产索引.json'
+            data = read(manifest) if manifest.is_file() else {}
+            if data:
+                require(str(data['作品ID']) == sid and data['原剧名'] == original, f'{book} 与资产库片源不一致')
+            sources = {'原片目录': data.get('片源') or copy.get('来源', '')}
             final = project / '交付'
             movies = sorted(final.glob('*.mp4'))
             episodes = [p for p in movies if '连播' not in p.name]
@@ -131,11 +187,13 @@ def project_index(workspace):
             description = ' · '.join(p.parent.name for p in checks) or copy['作品ID']
             if final.is_dir():
                 actions.append(anchor(final, '交付文件'))
+            demo = final / 'DEMO高清交付'
+            if (demo / '1.mp4').is_file():
+                actions.append(anchor(demo, 'DEMO 高清交付'))
             for movie in combined + episodes:
                 actions.append(anchor(movie, movie.stem.removeprefix(title).lstrip('· -')))
-            if (library / '资产库.html').is_file():
+            if data and (library / '资产库.html').is_file():
                 actions.append(anchor(library / '资产库.html', '资产库'))
-                data = read(library / '资产索引.json')
                 pictures = [library / v['文件'] for v in data['资产'].values() if v['类型'] == '状态']
             actions.append(anchor(book, '全剧文案'))
             actions.extend(anchor(p, p.parent.name + '检查') for p in checks)
@@ -166,6 +224,17 @@ def project_index(workspace):
             if not scenes:
                 continue
             description = ' · '.join(scenes)
+            source_record = project / '片源信息.json'
+            info = read(source_record) if source_record.is_file() else {}
+            title = info.get('现用剧名', title)
+            original, sid = info.get('原剧名', ''), str(info.get('作品ID', ''))
+            former = previous_titles(info, title, original)
+            kind = '场景改编' if original and original != title else '场景选段'
+            sources = info.get('原片', {})
+        keywords = ' '.join((title, original, former, kind, sid, description))
+        mappings.append((title, original, kind, sid, former, project, sources, keywords))
+        if original and title != original:
+            description = f'原作《{original}》　·　{description}'
         cover = next((p for p in pictures if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png') and p.is_file()), None)
         image = f'<img src="{url(cover)}" alt="" loading="lazy">' if cover else ''
         groups[group].append(f'<article data-search="{escape(keywords)}">{image}<div><header><h3>{escape(title)}</h3>'
@@ -175,7 +244,9 @@ def project_index(workspace):
                        for label, rows in groups.items() if rows)
     archive = ' '.join(anchor(p, p.stem) for p in sorted(workspace.glob('*.zip')))
     page = (Path(__file__).resolve().parents[1] / 'assets' / 'projects.html').read_text('utf-8')
-    dest.write_text(page.replace('@@SECTIONS@@', sections).replace('@@ARCHIVES@@', archive), encoding='utf-8')
+    table = title_table(workspace, mappings)
+    dest.write_text(page.replace('@@SECTIONS@@', sections).replace('@@ARCHIVES@@', archive)
+                    .replace('@@TITLE_ROWS@@', table), encoding='utf-8')
 
 
 def publish(path, data):
